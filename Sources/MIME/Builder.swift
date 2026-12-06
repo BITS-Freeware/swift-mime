@@ -59,12 +59,12 @@ public struct MessageBuilder {
 
   public func build() -> [UInt8] {
     var raw = ""
-    if !from.isEmpty { raw += "From: \(from)\r\n" }
-    if !to.isEmpty { raw += "To: \(to)\r\n" }
-    if !subject.isEmpty { raw += "Subject: \(subject)\r\n" }
+    if !from.isEmpty { raw += MessageBuilder.foldHeader("From", from) + "\r\n" }
+    if !to.isEmpty { raw += MessageBuilder.foldHeader("To", to) + "\r\n" }
+    if !subject.isEmpty { raw += MessageBuilder.foldHeader("Subject", subject) + "\r\n" }
     let d = date ?? clock.now()
     raw += "Date: \(MessageBuilder.formatDate(d))\r\n"
-    raw += "Message-ID: <\(messageId ?? random.randomToken(12))@example.com>\r\n"
+    raw += MessageBuilder.foldHeader("Message-ID", "<\(messageId ?? random.randomToken(12))@example.com>") + "\r\n"
     raw += "\r\n"
     raw += textBody
     if !raw.hasSuffix("\r\n") && !textBody.isEmpty { raw += "\r\n" }
@@ -77,5 +77,37 @@ public struct MessageBuilder {
     fmt.timeZone = TimeZone(abbreviation: "GMT")
     fmt.dateFormat = "EEE, dd MMM yyyy HH:mm:ss Z"
     return fmt.string(from: d)
+  }
+}
+
+extension MessageBuilder {
+  /// Fold a header line to at most 78 characters (RFC 5322 section 2.2.3).
+  /// The fold is a CRLF followed by a single space.
+  static func foldHeader(_ name: String, _ value: String, maxLength: Int = 78) -> String {
+    let prefix = "\(name): "
+    let full = prefix + value
+    if full.utf8.count <= maxLength { return full }
+    var out = ""
+    var remaining = value
+    var first = true
+    while !remaining.isEmpty {
+      let budget = maxLength - (first ? prefix.utf8.count : 1)
+      var take = 0
+      var seen = 0
+      for scalar in remaining.unicodeScalars {
+        let u8 = scalar.utf8.count
+        if seen + u8 > budget { break }
+        seen += u8
+        take += 1
+      }
+      if take == 0 { take = 1 }
+      let prefixStr = first ? prefix : " "
+      let piece = String(remaining.unicodeScalars.prefix(take))
+      out += prefixStr + piece
+      remaining = String(remaining.unicodeScalars.dropFirst(take))
+      if !remaining.isEmpty { out += "\r\n" }
+      first = false
+    }
+    return out
   }
 }

@@ -29,3 +29,22 @@ final class BuilderTests: XCTestCase {
     _ = try BodyParser.parse(m)
   }
 }
+
+final class MessageBuilderTests: XCTestCase {
+  func testFoldHeaderShort() {
+    XCTAssertEqual(MessageBuilder.foldHeader("Subject", "Hi"), "Subject: Hi")
+  }
+  func testFoldHeaderLong() {
+    let long = String(repeating: "a", count: 100)
+    let folded = MessageBuilder.foldHeader("Subject", long)
+    for line in folded.components(separatedBy: "\r\n") {
+      XCTAssertLessThanOrEqual(line.utf8.count, 78)
+    }
+  }
+  func testFoldHeaderUnfoldsBack() {
+    let long = String(repeating: "ab ", count: 30).trimmingCharacters(in: .whitespaces)
+    let folded = MessageBuilder.foldHeader("Subject", long)
+    let unfolded = folded.replacingOccurrences(of: "\r\n ", with: "")
+    XCTAssertTrue(unfolded.contains(String(long.prefix(20))))
+  }
+}
