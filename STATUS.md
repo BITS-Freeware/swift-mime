@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M4 (MIME bodies)
-- **Last done:** M4 Done-when gate (10k round-trips + 10k mutations). 109 tests pass.
+- **Last done:** M4 RFC 2046 subtype coverage (digest/related/parallel). 112 tests pass.
 - **Next step:** M4 RFC 2045/2046 example-driven tests (the M4 Done-when gate).
 - **Blocked on:** nothing.
 
@@ -11,6 +11,7 @@
 
 ## Log
 
+- 2026-12-06: M4 RFC 2046 subtype coverage (digest/related/parallel). 112 tests pass.
 - 2026-12-06: M4 Done-when gate (10k round-trips + 10k mutations). 109 tests pass.
 - 2026-12-06: M4 RFC 2045 example test. 107 tests pass.
 - 2026-12-06: M4 configurable limits. 106 tests pass.

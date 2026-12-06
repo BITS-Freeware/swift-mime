@@ -35,3 +35,42 @@ final class RFCExamplesTests: XCTestCase {
     XCTAssertEqual(String(decoding: try part.subparts![1].decodedBody(), as: UTF8.self), "Hello World")
   }
 }
+
+final class RFC2046SubtypesTests: XCTestCase {
+  private func parsePart(_ raw: String) throws -> MIMEPart {
+    let message = try Message.parse(Array(raw.utf8))
+    return try BodyParser.parse(message)
+  }
+
+  func testMultipartDigest() throws {
+    let raw = "Content-Type: multipart/digest; boundary=\"DX\r\n"
+      + "\r\n"
+      + "--DX\r\nContent-Type: text/plain\r\n\r\nDigest body\r\n"
+      + "--DX--\r\n"
+    let part = try parsePart(raw)
+    XCTAssertEqual(part.mimeType, "multipart/digest")
+    XCTAssertEqual(part.subparts?.count, 1)
+  }
+
+  func testMultipartRelated() throws {
+    let raw = "Content-Type: multipart/related; boundary=\"R\r\n"
+      + "\r\n"
+      + "--R\r\nContent-Type: text/html\r\n\r\n<html>\r\n"
+      + "--R\r\nContent-Type: text/plain\r\n\r\nRelated body\r\n"
+      + "--R--\r\n"
+    let part = try parsePart(raw)
+    XCTAssertEqual(part.mimeType, "multipart/related")
+    XCTAssertEqual(part.subparts?.count, 2)
+  }
+
+  func testMultipartParallel() throws {
+    let raw = "Content-Type: multipart/parallel; boundary=\"P\r\n"
+      + "\r\n"
+      + "--P\r\nContent-Type: text/plain\r\n\r\nOne\r\n"
+      + "--P\r\nContent-Type: text/plain\r\n\r\nTwo\r\n"
+      + "--P--\r\n"
+    let part = try parsePart(raw)
+    XCTAssertEqual(part.mimeType, "multipart/parallel")
+    XCTAssertEqual(part.subparts?.count, 2)
+  }
+}
