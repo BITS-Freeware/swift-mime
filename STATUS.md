@@ -2,7 +2,7 @@
 
 - **Current milestone:** M2 (Structured headers)
 - **Last done:** M1 (header block) + M2 partial: addresses (cd45e47), date-time, message IDs, References, Received, and structured `HeaderValue` wiring (6538434). 52 tests pass locally.
-- **Next step:** Section 3 grammar valid/invalid tests (addresses, dates, message-IDs, received, subject); then commit.
+- **Next step:** M2 done (grammar tests added). Move to M3.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
