@@ -19,3 +19,6 @@
 - 2026-12-06: M2 address-list parser (cd45e47). 14 tests.
 - 2026-12-06: M1 header block + 14 tests (e09e791, 54385c1).
 - 2026-12-06: M0 skeleton, fixtures, check.sh and CI pushed (0c3f4ac).
+
+## Push log
+- 2026-12-06: M4 transfer encodings (base64, quoted-printable, x-uuencode) — 99 tests pass.
