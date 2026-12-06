@@ -119,7 +119,8 @@ extension AddressList {
     let addr = try parseAddrSpec(&c)
     guard c.match(">") else { throw AddressError.invalid }
     let displayName = haveName ? trimWSP(name) : nil
-    return Mailbox(name: (displayName?.isEmpty == true ? nil : displayName), address: addr)
+    let decodedName: String? = displayName.flatMap { try? EncodedWord.decode($0) }
+    return Mailbox(name: (decodedName?.isEmpty == true ? nil : decodedName), address: addr)
   }
 
   private static func parseAngleAddr(_ c: inout Cursor) throws -> Mailbox {

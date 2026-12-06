@@ -23,6 +23,7 @@ public enum TextHeaderParser {
     guard !trimmed.contains("\r") && !trimmed.contains("\n") else {
       throw TextHeaderError.invalid
     }
-    return TextHeader(trimmed)
+    let decoded = (try? EncodedWord.decode(trimmed)) ?? trimmed
+    return TextHeader(decoded)
   }
 }
