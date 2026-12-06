@@ -1,0 +1,215 @@
+import Foundation
+
+/// A parsed MIME body part (RFC 2045-2046).
+public struct MIMEPart: Sendable, Equatable {
+  /// The part's MIME type, e.g. `"text/plain"`.
+  public var mimeType: String
+  /// Lowercased parameter name → decoded value.
+  public var parameters: [String: String]
+  /// The raw `Content-Transfer-Encoding` header, if present.
+  public var contentTransferEncoding: String?
+  /// The part's headers (those other than Content-Type / Content-Transfer-Encoding).
+  public var headers: [HeaderField]
+  /// The body bytes of this part.
+  public var body: [UInt8]
+  /// Subparts, present only for multipart content types.
+  public var subparts: [MIMEPart]?
+
+  public init(
+    mimeType: String, parameters: [String: String], contentTransferEncoding: String?,
+    headers: [HeaderField], body: [UInt8], subparts: [MIMEPart]?
+  ) {
+    self.mimeType = mimeType
+    self.parameters = parameters
+    self.contentTransferEncoding = contentTransferEncoding
+    self.headers = headers
+    self.body = body
+    self.subparts = subparts
+  }
+
+  /// The optional `filename` / `name` parameter, if present.
+  public var filename: String? {
+    parameters["filename"] ?? parameters["name"]
+  }
+}
+
+public enum MIMETypeError: Error, Equatable, Sendable {
+  case invalid
+}
+
+public struct MIMEType: Sendable, Equatable {
+  public var type: String
+  public var parameters: [String: String]
+}
+
+public enum MIMETypeParser {
+  /// Parse a `Content-Type` value (`type/subtype; param=value; ...`).
+  /// Lenient: unknown parameters are preserved; quoted strings are decoded.
+  public static func parse(_ value: String) throws -> MIMEType {
+    let trimmed = trimWSP(value)
+    guard !trimmed.isEmpty else { throw MIMETypeError.invalid }
+    let bytes = Array(trimmed.utf8)
+    var i = 0
+    while i < bytes.count && !isParamSep(bytes[i]) { i += 1 }
+    let type = String(decoding: bytes[0..<i], as: UTF8.self).lowercased()
+    guard type.contains("/") else { throw MIMETypeError.invalid }
+    var parameters: [String: String] = [:]
+    var j = i
+    while j < bytes.count {
+      while j < bytes.count && isParamSep(bytes[j]) { j += 1 }
+      if j >= bytes.count { break }
+      let nameStart = j
+      while j < bytes.count && !isParamSep(bytes[j]) && bytes[j] != 0x3D { j += 1 }
+      let name = String(decoding: bytes[nameStart..<j], as: UTF8.self).lowercased()
+      guard !name.isEmpty else { throw MIMETypeError.invalid }
+      while j < bytes.count && isParamSep(bytes[j]) { j += 1 }
+      guard j < bytes.count, bytes[j] == 0x3D else { throw MIMETypeError.invalid }
+      j += 1
+      while j < bytes.count && isParamSep(bytes[j]) { j += 1 }
+      var decoded = ""
+      if j < bytes.count && bytes[j] == 0x22 {
+        j += 1
+        while j < bytes.count && bytes[j] != 0x22 {
+          if bytes[j] == 0x5C && j + 1 < bytes.count {
+            j += 1
+            decoded.append(Character(Unicode.Scalar(bytes[j])))
+            j += 1
+            continue
+          }
+          decoded.append(Character(Unicode.Scalar(bytes[j])))
+          j += 1
+        }
+        j += 1
+      } else {
+        let valueStart = j
+        while j < bytes.count && !isParamSep(bytes[j]) { j += 1 }
+        decoded = String(decoding: bytes[valueStart..<j], as: UTF8.self)
+      }
+      parameters[name] = decoded
+    }
+    return MIMEType(type: type, parameters: parameters)
+  }
+
+  static func isParamSep(_ b: UInt8) -> Bool {
+    b == 0x3B || b == 0x20 || b == 0x09
+  }
+
+  static func trimWSP(_ s: String) -> String {
+    var out = s
+    while let f = out.first, f == " " || f == "\t" { out.removeFirst() }
+    while let l = out.last, l == " " || l == "\t" { out.removeLast() }
+    return out
+  }
+}
+
+public enum BodyParser {
+  /// Parse a message's body as a single MIME part.
+  public static func parse(_ message: Message) throws -> MIMEPart {
+    try parse(Array(message.raw[message.bodyRange]), headers: message.headers)
+  }
+
+  public static func parse(_ body: [UInt8], headers: [HeaderField]) throws -> MIMEPart {
+    var contentType: String?
+    var contentTransferEncoding: String?
+    var partHeaders: [HeaderField] = []
+    for h in headers {
+      let key = h.name.lowercased()
+      if key == "content-type" {
+        contentType = h.value
+      } else if key == "content-transfer-encoding" {
+        contentTransferEncoding = h.value
+      } else if key == "content-disposition" || key == "content-id"
+        || key == "content-description" || key == "content-location"
+        || key == "content-language"
+      {
+        partHeaders.append(h)
+      }
+    }
+    let parsed = try MIMETypeParser.parse(contentType ?? "text/plain")
+    if parsed.type.hasPrefix("multipart/") {
+      guard let boundary = parsed.parameters["boundary"] else {
+        throw MIMETypeError.invalid
+      }
+      let segments = splitMultipart(body, boundary: boundary)
+      let parts: [MIMEPart] = try segments.map { seg in
+        try parse(seg.body, headers: seg.headers)
+      }
+      return MIMEPart(
+        mimeType: parsed.type, parameters: parsed.parameters,
+        contentTransferEncoding: contentTransferEncoding,
+        headers: partHeaders, body: body, subparts: parts)
+    }
+    return MIMEPart(
+      mimeType: parsed.type, parameters: parsed.parameters,
+      contentTransferEncoding: contentTransferEncoding,
+      headers: partHeaders, body: body, subparts: nil)
+  }
+
+  /// Split a multipart body into (body, headers) for each part.
+  static func splitMultipart(_ bytes: [UInt8], boundary: String) -> [(
+    body: [UInt8], headers: [HeaderField]
+  )] {
+    let delim = Array("--\(boundary)".utf8)
+    var segments: [(body: [UInt8], headers: [HeaderField])] = []
+    var i = 0
+    while i < bytes.count {
+      if i + delim.count <= bytes.count && Array(bytes[i..<(i + delim.count)]) == delim {
+        let after = i + delim.count
+        if after + 1 < bytes.count && bytes[after] == 0x2D && bytes[after + 1] == 0x2D {
+          // Close delimiter: skip to end.
+          return segments
+        }
+        var j = after
+        while j < bytes.count && bytes[j] != 0x0A { j += 1 }
+        if j < bytes.count && bytes[j] == 0x0A { j += 1 }
+        let segmentStart = j
+        var segEnd = bytes.count
+        var k = j
+        while k < bytes.count {
+          if k + delim.count <= bytes.count
+            && Array(bytes[k..<(k + delim.count)]) == delim
+          {
+            segEnd = k
+            break
+          }
+          k += 1
+        }
+        let raw = trimTrailingCRLF(Array(bytes[segmentStart..<segEnd]))
+        let parts = splitHeaderBody(raw)
+        segments.append((parts.body, parts.headers))
+        i = segEnd
+      } else {
+        i += 1
+      }
+    }
+    return segments
+  }
+
+  static func trimTrailingCRLF(_ bytes: [UInt8]) -> [UInt8] {
+    var b = bytes
+    while !b.isEmpty && (b[b.count - 1] == 0x0A || b[b.count - 1] == 0x0D) { b.removeLast() }
+    return b
+  }
+
+  static func splitHeaderBody(_ bytes: [UInt8]) -> (headers: [HeaderField], body: [UInt8]) {
+    let allLines = lines(bytes)
+    var headerCount = allLines.count
+    var blankIndex: Int? = nil
+    for (i, line) in allLines.enumerated() {
+      if line.content.isEmpty {
+        headerCount = i
+        blankIndex = i
+        break
+      }
+    }
+    let headerSlice = Array(allLines[0..<headerCount])
+    let headerFields = Message.parseHeaderFields(headerSlice, bytes: bytes)
+    let bodyStart: Int
+    if let blank = blankIndex {
+      bodyStart = allLines[blank].terminator.upperBound
+    } else {
+      bodyStart = bytes.count
+    }
+    return (headerFields, Array(bytes[bodyStart..<bytes.count]))
+  }
+}
