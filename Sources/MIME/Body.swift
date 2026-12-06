@@ -34,9 +34,24 @@ public struct MIMEPart: Sendable, Equatable {
     self.epilogue = epilogue
   }
 
-  /// The optional `filename` / `name` parameter, if present.
+  /// The optional `filename` / `name` parameter from Content-Type, or the
+  /// `filename` (or `name`) from the `Content-Disposition` header.
   public var filename: String? {
-    parameters["filename"] ?? parameters["name"]
+    if let n = parameters["filename"] ?? parameters["name"] { return n }
+    guard let disp = headers.first(where: { $0.name.lowercased() == "content-disposition" }) else { return nil }
+    // Split on ';' at top level and look for filename/name parameters.
+    let parts = disp.value.components(separatedBy: ";")
+    for p in parts.dropFirst() {
+      let trimmed = p.trimmingCharacters(in: .whitespaces)
+      if let eq = trimmed.firstIndex(of: "=") {
+        let key = trimmed[..<eq].trimmingCharacters(in: .whitespaces).lowercased()
+        let val = trimmed[trimmed.index(after: eq)...].trimmingCharacters(in: .whitespaces)
+        if key == "filename" || key == "name" {
+          return val.replacingOccurrences(of: "\"", with: "")
+        }
+      }
+    }
+    return nil
   }
 
   /// The part's body with `Content-Transfer-Encoding` applied (RFC 2045).

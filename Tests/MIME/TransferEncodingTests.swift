@@ -146,3 +146,15 @@ final class MIMEPreambleEpilogueTests: XCTestCase {
     XCTAssertEqual(String(decoding: part.epilogue ?? [], as: UTF8.self), "This is the epilogue\r\n")
   }
 }
+
+final class MIMEFilenameDispositionTests: XCTestCase {
+  func testFilenameFromContentDispositionHeader() throws {
+    let raw = "Content-Type: application/octet-stream\r\n"
+      + "Content-Disposition: attachment; filename=\"report.pdf\"\r\n"
+      + "\r\n"
+      + "bytes\r\n"
+    let message = try Message.parse(Array(raw.utf8))
+    let part = try BodyParser.parse(message)
+    XCTAssertEqual(part.filename, "report.pdf")
+  }
+}
