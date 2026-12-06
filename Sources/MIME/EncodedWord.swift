@@ -119,3 +119,35 @@ public enum EncodedWord {
     }
   }
 }
+
+extension EncodedWord {
+  /// Encode a string as an RFC 2047 encoded word using `utf-8`.
+  /// Produces `=?utf-8?Q?<qp-encoded>?=` (Q-encoding) when all bytes are printable-ASCII,
+  /// otherwise base64 (`B`) encoding.
+  public static func encode(_ value: String, charset: String = "utf-8") -> String {
+    let bytes = Array(value.utf8)
+    var isPrintable = true
+    for b in bytes {
+      if b != 0x20 && (b < 0x21 || b > 0x7E) { isPrintable = false; break }
+    }
+    if charset.lowercased() == "utf-8" && isPrintable {
+      let qp = qpEncode(bytes)
+      return "=?utf-8?Q?\(qp)?="
+    }
+    let b64 = Data(bytes).base64EncodedString()
+    return "=?\(charset)?B?\(b64)?="
+  }
+
+  static func qpEncode(_ bytes: [UInt8]) -> String {
+    var out = ""
+    for b in bytes {
+      if b == 0x20 { out.append("_") }
+      else if (b >= UInt8(0x21) && b <= UInt8(0x7E)) && b != 0x3D && b != 0x3F && b != UInt8(37) {
+        out.append(Character(Unicode.Scalar(b)))
+      } else {
+        out += String(format: "=%02X", b)
+      }
+    }
+    return out
+  }
+}

@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M5 (writing)
-- **Last done:** M5 MessageBuilder skeleton + simple-plain-text round-trip test. 113 tests pass.
+- **Last done:** M5 encoded-word writer. 117 tests pass.
 - **Next step:** M4 RFC 2045/2046 example-driven tests (the M4 Done-when gate).
 - **Blocked on:** nothing.
 
@@ -11,6 +11,7 @@
 
 ## Log
 
+- 2026-12-06: M5 encoded-word writer. 117 tests pass.
 - 2026-12-06: M5 MessageBuilder skeleton + round-trip test. 113 tests pass.
 - 2026-12-06: M4 RFC 2046 subtype coverage (digest/related/parallel). 112 tests pass.
 - 2026-12-06: M4 Done-when gate (10k round-trips + 10k mutations). 109 tests pass.
