@@ -47,3 +47,47 @@ final class TransferEncodingTests: XCTestCase {
     XCTAssertEqual(String(decoding: decoded, as: UTF8.self), "hello world")
   }
 }
+
+final class MIMEBodyDecodeTests: XCTestCase {
+  func testBase64AttachmentDecodes() throws {
+    let raw = "From: Alice <alice@example.com>\r\n"
+      + "MIME-Version: 1.0\r\n"
+      + "Content-Type: multipart/mixed; boundary=\"BOUNDARY\"\r\n"
+      + "\r\n"
+      + "--BOUNDARY\r\n"
+      + "Content-Type: text/plain; charset=utf-8\r\n"
+      + "\r\n"
+      + "Hello Bob\r\n"
+      + "\r\n"
+      + "--BOUNDARY\r\n"
+      + "Content-Type: application/octet-stream; name=\"note.txt\"\r\n"
+      + "Content-Transfer-Encoding: base64\r\n"
+      + "Content-Disposition: attachment; filename=\"note.txt\"\r\n"
+      + "\r\n"
+      + "SGVsbG8gQm9i\r\n"
+      + "\r\n"
+      + "--BOUNDARY--"
+    let message = try Message.parse(Array(raw.utf8))
+    let part = try BodyParser.parse(message)
+    let full = try part.fullyDecoded()
+    XCTAssertEqual(full.mimeType, "multipart/mixed")
+    let parts = try XCTUnwrap(full.subparts)
+    XCTAssertEqual(parts.count, 2)
+    XCTAssertEqual(parts[0].mimeType, "text/plain")
+    XCTAssertEqual(String(decoding: parts[0].body, as: UTF8.self), "Hello Bob")
+    XCTAssertEqual(parts[1].mimeType, "application/octet-stream")
+    XCTAssertEqual(parts[1].filename, "note.txt")
+    XCTAssertEqual(String(decoding: parts[1].body, as: UTF8.self), "Hello Bob")
+  }
+
+  func testParsedSinglePartIsIdentity() throws {
+    let raw = "From: Alice <alice@example.com>\r\n"
+      + "Content-Type: text/plain; charset=utf-8\r\n"
+      + "\r\n"
+      + "plain body\r\n"
+    let message = try Message.parse(Array(raw.utf8))
+    let part = try BodyParser.parse(message)
+    let full = try part.fullyDecoded()
+    XCTAssertEqual(String(decoding: full.body, as: UTF8.self), "plain body\r\n")
+  }
+}

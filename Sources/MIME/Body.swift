@@ -31,6 +31,31 @@ public struct MIMEPart: Sendable, Equatable {
   public var filename: String? {
     parameters["filename"] ?? parameters["name"]
   }
+
+  /// The part's body with `Content-Transfer-Encoding` applied (RFC 2045).
+  public func decodedBody() throws -> [UInt8] {
+    if let enc = contentTransferEncoding {
+      return try TransferEncoding.decode(enc, body)
+    }
+    return body
+  }
+
+  /// Recursively decode subparts, attaching each part's decoded body.
+  public func fullyDecoded() throws -> MIMEPart {
+    let decodedBody = try decodedBody()
+    guard let parts = subparts else {
+      return MIMEPart(mimeType: mimeType, parameters: parameters,
+                      contentTransferEncoding: contentTransferEncoding,
+                      headers: headers, body: decodedBody, subparts: nil)
+    }
+    var newParts: [MIMEPart] = []
+    for p in parts {
+      newParts.append(try p.fullyDecoded())
+    }
+    return MIMEPart(mimeType: mimeType, parameters: parameters,
+                    contentTransferEncoding: contentTransferEncoding,
+                    headers: headers, body: decodedBody, subparts: newParts)
+  }
 }
 
 public enum MIMETypeError: Error, Equatable, Sendable {
