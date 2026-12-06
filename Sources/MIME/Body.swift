@@ -250,11 +250,17 @@ public enum MIMETypeParser {
 
 public enum BodyParser {
   /// Parse a message's body as a single MIME part.
-  public static func parse(_ message: Message) throws -> MIMEPart {
-    try parse(Array(message.raw[message.bodyRange]), headers: message.headers)
+  public static func parse(_ message: Message, limits: MIMELimits = MIMELimits()) throws -> MIMEPart {
+    try parse(Array(message.raw[message.bodyRange]), headers: message.headers, limits: limits, depth: 0, partCount: 0)
   }
 
-  public static func parse(_ body: [UInt8], headers: [HeaderField]) throws -> MIMEPart {
+  public static func parse(_ body: [UInt8], headers: [HeaderField],
+                           limits: MIMELimits = MIMELimits(),
+                           depth: Int = 0,
+                           partCount: Int = 0) throws -> MIMEPart {
+    if depth > limits.maxDepth { throw LimitsError.maxDepthExceeded }
+    if partCount + 1 > limits.maxParts { throw LimitsError.tooManyParts }
+    if body.count > limits.maxPartBodyLength { throw LimitsError.partBodyTooLarge }
     var contentType: String?
     var contentTransferEncoding: String?
     var partHeaders: [HeaderField] = []
@@ -277,8 +283,12 @@ public enum BodyParser {
         throw MIMETypeError.invalid
       }
       let split = splitMultipart(body, boundary: boundary)
-      let parts: [MIMEPart] = try split.segments.map { seg in
-        try parse(seg.body, headers: seg.headers)
+      var next = partCount + 1
+      var parts: [MIMEPart] = []
+      for seg in split.segments {
+        let p = try parse(seg.body, headers: seg.headers, limits: limits, depth: depth + 1, partCount: next)
+        parts.append(p)
+        next += 1 + countParts(p) - 1
       }
       return MIMEPart(
         mimeType: parsed.type, parameters: parsed.parameters,
@@ -290,6 +300,14 @@ public enum BodyParser {
       mimeType: parsed.type, parameters: parsed.parameters,
       contentTransferEncoding: contentTransferEncoding,
       headers: partHeaders, body: body, subparts: nil)
+  }
+
+  static func countParts(_ part: MIMEPart) -> Int {
+    var n = 1
+    if let subs = part.subparts {
+      for s in subs { n += countParts(s) }
+    }
+    return n
   }
 
   /// Split a multipart body into (body, headers) for each part.

@@ -158,3 +158,16 @@ final class MIMEFilenameDispositionTests: XCTestCase {
     XCTAssertEqual(part.filename, "report.pdf")
   }
 }
+
+final class MIMELimitsTests: XCTestCase {
+  func testTooManyPartsThrows() throws {
+    let raw = "Content-Type: multipart/mixed; boundary=\"B\"\r\n"
+      + "\r\n"
+      + "--B\r\nContent-Type: text/plain\r\n\r\nbody\r\n"
+      + "--B\r\nContent-Type: text/plain\r\n\r\nbody2\r\n"
+      + "--B--\r\n"
+    let message = try Message.parse(Array(raw.utf8))
+    let limits = MIMELimits(maxParts: 2)
+    XCTAssertThrowsError(try BodyParser.parse(message, limits: limits))
+  }
+}

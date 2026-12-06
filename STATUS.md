@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M4 (MIME bodies)
-- **Last done:** M4 filename from Content-Disposition header. 105 tests pass.
+- **Last done:** M4 configurable limits (MIMELimits + LimitsError). 106 tests pass.
 - **Next step:** M4 RFC 2045/2046 example-driven tests (the M4 Done-when gate).
 - **Blocked on:** nothing.
 
@@ -11,6 +11,7 @@
 
 ## Log
 
+- 2026-12-06: M4 configurable limits. 106 tests pass.
 - 2026-12-06: M4 filename from Content-Disposition header. 105 tests pass.
 - 2026-12-06: M4 preamble/epilogue parsing. 104 tests pass.
 - 2026-12-06: M4 message/rfc822 nesting. 103 tests pass.
