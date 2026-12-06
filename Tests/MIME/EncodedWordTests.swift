@@ -65,3 +65,40 @@ extension EncodedWordTests {
     XCTAssertEqual(try EncodedWord.decode("=?ISO-8859-1?Q?J=F8rn_Simonsen?="), "Jørn Simonsen")
   }
 }
+
+extension EncodedWordTests {
+  func testEveryCharsetHasDecodingTest() throws {
+    struct Case { let name: String; let bytes: [UInt8]; let expected: String }
+    let cases: [Case] = [
+      Case(name: "utf-8", bytes: [0xC3, 0xA9], expected: "é"),
+      Case(name: "us-ascii", bytes: [0x41, 0x42], expected: "AB"),
+      Case(name: "iso-8859-1", bytes: [0xE9], expected: "é"),
+      Case(name: "iso-8859-2", bytes: [0xE8], expected: "č"),
+      Case(name: "iso-8859-3", bytes: [0xE8], expected: "è"),
+      Case(name: "iso-8859-4", bytes: [0xE8], expected: "č"),
+      Case(name: "iso-8859-5", bytes: [0xE8], expected: "ш"),
+      Case(name: "iso-8859-6", bytes: [0xE8], expected: "و"),
+      Case(name: "iso-8859-7", bytes: [0xE8], expected: "θ"),
+      Case(name: "iso-8859-8", bytes: [0xE8], expected: "ט"),
+      Case(name: "iso-8859-9", bytes: [0xE8], expected: "è"),
+      Case(name: "iso-8859-10", bytes: [0xE8], expected: "č"),
+      Case(name: "iso-8859-11", bytes: [0xE8], expected: "่"),
+      Case(name: "iso-8859-13", bytes: [0xE8], expected: "č"),
+      Case(name: "iso-8859-14", bytes: [0xE8], expected: "è"),
+      Case(name: "iso-8859-15", bytes: [0xE8], expected: "è"),
+      Case(name: "iso-8859-16", bytes: [0xE8], expected: "è"),
+      Case(name: "windows-1250", bytes: [0xE8], expected: "č"),
+      Case(name: "windows-1251", bytes: [0xE8], expected: "и"),
+      Case(name: "windows-1252", bytes: [0xE8], expected: "è"),
+      Case(name: "windows-1253", bytes: [0xE8], expected: "θ"),
+      Case(name: "windows-1254", bytes: [0xE8], expected: "è"),
+      Case(name: "windows-1255", bytes: [0xE8], expected: "ט"),
+      Case(name: "windows-1256", bytes: [0xE8], expected: "è"),
+      Case(name: "windows-1257", bytes: [0xE8], expected: "č"),
+      Case(name: "windows-1258", bytes: [0xE8], expected: "è"),
+    ]
+    for c in cases {
+      XCTAssertEqual(MIMECharsetTables.decode(c.name, c.bytes), c.expected, c.name)
+    }
+  }
+}
