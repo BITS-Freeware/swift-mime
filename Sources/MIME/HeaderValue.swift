@@ -16,6 +16,8 @@ public enum HeaderValue: Sendable, Equatable {
   case received(ReceivedHeader)
   /// A plain text value (Subject, Comments, Keywords, and anything else).
   case text(String)
+  /// A validated plain text header value.
+  case textHeader(TextHeader)
 
   /// Decode a header field value for the given field name.
   ///
@@ -50,6 +52,11 @@ public enum HeaderValue: Sendable, Equatable {
     case "received":
       if let r = try? ReceivedHeaderParser.parse(value) {
         return .received(r)
+      }
+      return .text(value)
+    case "subject", "comments", "keywords":
+      if let t = try? TextHeaderParser.parse(value) {
+        return .textHeader(t)
       }
       return .text(value)
     default:

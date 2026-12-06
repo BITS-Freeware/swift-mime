@@ -38,7 +38,7 @@ final class HeaderValueTests: XCTestCase {
 
   func testSubjectIsText() {
     let v = HeaderValue.parse(name: "Subject", value: "Hello")
-    XCTAssertEqual(v, .text("Hello"))
+    XCTAssertEqual(v, .textHeader(TextHeader("Hello")))
   }
 
   func testBadAddressFallsBackToText() {
