@@ -128,3 +128,21 @@ final class MIMENestedMessageTests: XCTestCase {
     XCTAssertEqual(from?.value, "Alice <alice@example.com>")
   }
 }
+
+final class MIMEPreambleEpilogueTests: XCTestCase {
+  func testPreambleAndEpilogue() throws {
+    let raw = "Content-Type: multipart/mixed; boundary=\"BOUNDARY\"\r\n"
+      + "\r\n"
+      + "This is the preamble\r\n"
+      + "--BOUNDARY\r\n"
+      + "Content-Type: text/plain\r\n"
+      + "\r\n"
+      + "part one\r\n"
+      + "--BOUNDARY--\r\n"
+      + "This is the epilogue\r\n"
+    let message = try Message.parse(Array(raw.utf8))
+    let part = try BodyParser.parse(message)
+    XCTAssertEqual(String(decoding: part.preamble ?? [], as: UTF8.self), "This is the preamble\r\n")
+    XCTAssertEqual(String(decoding: part.epilogue ?? [], as: UTF8.self), "This is the epilogue\r\n")
+  }
+}

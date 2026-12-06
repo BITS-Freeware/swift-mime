@@ -14,10 +14,15 @@ public struct MIMEPart: Sendable, Equatable {
   public var body: [UInt8]
   /// Subparts, present only for multipart content types.
   public var subparts: [MIMEPart]?
+  /// The preamble: bytes before the first boundary delimiter.
+  public var preamble: [UInt8]?
+  /// The epilogue: bytes after the closing boundary delimiter.
+  public var epilogue: [UInt8]?
 
   public init(
     mimeType: String, parameters: [String: String], contentTransferEncoding: String?,
-    headers: [HeaderField], body: [UInt8], subparts: [MIMEPart]?
+    headers: [HeaderField], body: [UInt8], subparts: [MIMEPart]?,
+    preamble: [UInt8]? = nil, epilogue: [UInt8]? = nil
   ) {
     self.mimeType = mimeType
     self.parameters = parameters
@@ -25,6 +30,8 @@ public struct MIMEPart: Sendable, Equatable {
     self.headers = headers
     self.body = body
     self.subparts = subparts
+    self.preamble = preamble
+    self.epilogue = epilogue
   }
 
   /// The optional `filename` / `name` parameter, if present.
@@ -54,7 +61,8 @@ public struct MIMEPart: Sendable, Equatable {
     guard let parts = subparts else {
       return MIMEPart(mimeType: mimeType, parameters: parameters,
                       contentTransferEncoding: contentTransferEncoding,
-                      headers: headers, body: decodedBody, subparts: nil)
+                      headers: headers, body: decodedBody, subparts: nil,
+                      preamble: preamble, epilogue: epilogue)
     }
     var newParts: [MIMEPart] = []
     for p in parts {
@@ -62,7 +70,8 @@ public struct MIMEPart: Sendable, Equatable {
     }
     return MIMEPart(mimeType: mimeType, parameters: parameters,
                     contentTransferEncoding: contentTransferEncoding,
-                    headers: headers, body: decodedBody, subparts: newParts)
+                    headers: headers, body: decodedBody, subparts: newParts,
+                    preamble: preamble, epilogue: epilogue)
   }
 }
 
@@ -252,14 +261,15 @@ public enum BodyParser {
       guard let boundary = parsed.parameters["boundary"] else {
         throw MIMETypeError.invalid
       }
-      let segments = splitMultipart(body, boundary: boundary)
-      let parts: [MIMEPart] = try segments.map { seg in
+      let split = splitMultipart(body, boundary: boundary)
+      let parts: [MIMEPart] = try split.segments.map { seg in
         try parse(seg.body, headers: seg.headers)
       }
       return MIMEPart(
         mimeType: parsed.type, parameters: parsed.parameters,
         contentTransferEncoding: contentTransferEncoding,
-        headers: partHeaders, body: body, subparts: parts)
+        headers: partHeaders, body: body, subparts: parts,
+        preamble: split.preamble, epilogue: split.epilogue)
     }
     return MIMEPart(
       mimeType: parsed.type, parameters: parsed.parameters,
@@ -268,18 +278,29 @@ public enum BodyParser {
   }
 
   /// Split a multipart body into (body, headers) for each part.
-  static func splitMultipart(_ bytes: [UInt8], boundary: String) -> [(
-    body: [UInt8], headers: [HeaderField]
-  )] {
+  static func splitMultipart(_ bytes: [UInt8], boundary: String) -> (
+    preamble: [UInt8]?, epilogue: [UInt8]?,
+    segments: [(body: [UInt8], headers: [HeaderField])]
+  ) {
     let delim = Array("--\(boundary)".utf8)
+    var preamble: [UInt8]? = nil
+    var epilogue: [UInt8]? = nil
     var segments: [(body: [UInt8], headers: [HeaderField])] = []
     var i = 0
     while i < bytes.count {
       if i + delim.count <= bytes.count && Array(bytes[i..<(i + delim.count)]) == delim {
         let after = i + delim.count
+        if preamble == nil {
+          // first boundary: preamble is bytes before it
+          preamble = Array(bytes[0..<i])
+        }
         if after + 1 < bytes.count && bytes[after] == 0x2D && bytes[after + 1] == 0x2D {
-          // Close delimiter: skip to end.
-          return segments
+          // Close delimiter: epilogue after the line containing it.
+          var j = after + 2
+          while j < bytes.count && bytes[j] != 0x0A { j += 1 }
+          if j < bytes.count { j += 1 }
+          if j < bytes.count { epilogue = Array(bytes[j..<bytes.count]) }
+          return (preamble, epilogue, segments)
         }
         var j = after
         while j < bytes.count && bytes[j] != 0x0A { j += 1 }
@@ -304,7 +325,8 @@ public enum BodyParser {
         i += 1
       }
     }
-    return segments
+    if preamble == nil { preamble = [] }  // no opening delimiter: whole body is preamble
+    return (preamble, epilogue, segments)
   }
 
   static func trimTrailingCRLF(_ bytes: [UInt8]) -> [UInt8] {
