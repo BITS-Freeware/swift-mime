@@ -52,3 +52,42 @@ final class BodyTests: XCTestCase {
     XCTAssertEqual(t.parameters["name"], "note.txt")
   }
 }
+
+final class ContinuationTests: XCTestCase {
+  func testContinuationReassembly() throws {
+    let bytes = try Data(
+      contentsOf: Bundle.module.url(
+        forResource: "synthetic-param-continuations", withExtension: "eml", subdirectory: "Fixtures"
+      )!)
+    let msg = try Message.parse([UInt8](bytes))
+    let t = try MIMETypeParser.parse(
+      "application/octet-stream; filename*=0*us-ascii''%4D%6F%6E%74%68%5F%52%65%70%6F%72%74; filename*=1*us-ascii''%2D%4A%61%6E%2D%31%39%39%38"
+    )
+    XCTAssertEqual(t.parameters["filename"], "Month_Report-Jan-1998")
+    XCTAssertNil(t.parameters["filename*"])
+  }
+}
+
+final class ContentDispositionTests: XCTestCase {
+  func testContentDispositionWithFilenameContinuation() throws {
+    let bytes = try Data(
+      contentsOf: Bundle.module.url(
+        forResource: "synthetic-param-continuations", withExtension: "eml", subdirectory: "Fixtures"
+      )!)
+    let msg = try Message.parse([UInt8](bytes))
+    let disposition = msg.headers.first { $0.name.lowercased() == "content-disposition" }!
+    XCTAssertEqual(
+      disposition.value,
+      "attachment; filename*=0*us-ascii''%4D%6F%6E%74%68%5F%52%65%70%6F%72%74; filename*=1*us-ascii''%2D%4A%61%6E%2D%31%39%39%38"
+    )
+  }
+}
+
+final class RFC2231Tests: XCTestCase {
+  func testRFC2231EncodedWords() throws {
+    // RFC 2231 example with charset application; values percent-decoded.
+    let t = try MIMETypeParser.parse(
+      "application/octet-stream; name*=0*iso-8859-1''%E4%20filename; name*=1*iso-8859-1''%20suffix")
+    XCTAssertEqual(t.parameters["name"], "ä filename suffix")
+  }
+}

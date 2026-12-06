@@ -45,6 +45,8 @@ public struct MIMEType: Sendable, Equatable {
 public enum MIMETypeParser {
   /// Parse a `Content-Type` value (`type/subtype; param=value; ...`).
   /// Lenient: unknown parameters are preserved; quoted strings are decoded.
+  /// RFC 2231 continuations (`name*=index*charset'lang'value`) are
+  /// reassembled into the plain parameter name.
   public static func parse(_ value: String) throws -> MIMEType {
     let trimmed = trimWSP(value)
     guard !trimmed.isEmpty else { throw MIMETypeError.invalid }
@@ -53,7 +55,7 @@ public enum MIMETypeParser {
     while i < bytes.count && !isParamSep(bytes[i]) { i += 1 }
     let type = String(decoding: bytes[0..<i], as: UTF8.self).lowercased()
     guard type.contains("/") else { throw MIMETypeError.invalid }
-    var parameters: [String: String] = [:]
+    var entries: [(name: String, value: String)] = []
     var j = i
     while j < bytes.count {
       while j < bytes.count && isParamSep(bytes[j]) { j += 1 }
@@ -85,9 +87,96 @@ public enum MIMETypeParser {
         while j < bytes.count && !isParamSep(bytes[j]) { j += 1 }
         decoded = String(decoding: bytes[valueStart..<j], as: UTF8.self)
       }
-      parameters[name] = decoded
+      entries.append((name, decoded))
     }
+    let parameters = reassembleContinuations(entries)
     return MIMEType(type: type, parameters: parameters)
+  }
+
+  /// Reassemble RFC 2231 continuation parameters.
+  /// Entries with names ending in `*` are grouped by base name, sorted by
+  /// index, and concatenated after percent-decoding.
+  static func reassembleContinuations(_ entries: [(name: String, value: String)]) -> [String:
+    String]
+  {
+    var out: [String: String] = [:]
+    var continuation: [String: [(index: Int, value: String, charset: String)]] = [:]
+    for e in entries {
+      if e.name.hasSuffix("*") {
+        let base = String(e.name.dropLast())
+        let star = e.value.firstIndex(of: "*")
+        var index = 0
+        var rest = e.value
+        var charset = "us-ascii"
+        if let star {
+          let idxStr = String(e.value[..<star])
+          if let idx = Int(idxStr) { index = idx }
+          rest = String(e.value[e.value.index(after: star)...])
+        }
+        if let q1 = rest.firstIndex(of: "'") {
+          charset = String(rest[..<q1]).lowercased()
+          rest = String(rest[rest.index(after: q1)...])
+          if let q2 = rest.firstIndex(of: "'") {
+            rest = String(rest[rest.index(after: q2)...])
+          }
+        }
+        continuation[base, default: []].append((index, rest, charset))
+        continue
+      }
+      out[e.name] = e.value
+    }
+    for (base, parts) in continuation {
+      let sorted = parts.sorted { $0.index < $1.index }
+      var decoded = ""
+      for part in sorted {
+        let bytes = percentDecodeBytes(part.value)
+        switch part.charset {
+        case "utf-8", "utf8", "unicode-1-1-utf-8":
+          decoded += String(decoding: bytes, as: UTF8.self)
+        case "iso-8859-1", "latin-1", "us-ascii":
+          decoded +=
+            String(data: Data(bytes), encoding: .isoLatin1)
+            ?? String(decoding: bytes, as: UTF8.self)
+        default:
+          decoded += String(decoding: bytes, as: UTF8.self)
+        }
+      }
+      out[base] = decoded
+    }
+    return out
+  }
+
+  static func percentDecode(_ s: String) -> String {
+    String(decoding: percentDecodeBytes(s), as: UTF8.self)
+  }
+
+  static func percentDecodeBytes(_ s: String) -> [UInt8] {
+    let bytes = Array(s.utf8)
+    var out: [UInt8] = []
+    var i = 0
+    while i < bytes.count {
+      if bytes[i] == 0x25 && i + 2 < bytes.count {
+        let hi = hexVal(bytes[i + 1])
+        let lo = hexVal(bytes[i + 2])
+        if let h = hi, let l = lo {
+          out.append(UInt8(h * 16 + l))
+          i += 3
+          continue
+        }
+      }
+      out.append(bytes[i])
+      i += 1
+    }
+    return out
+  }
+
+  static func hexVal(_ b: UInt8) -> Int? {
+    switch b {
+    case UInt8(48)...UInt8(57): return Int(b - UInt8(48))
+    case UInt8(97)...UInt8(102): return Int(b - UInt8(97)) + 10
+    case UInt8(65)...UInt8(70): return Int(b - UInt8(65)) + 10
+    default: return nil
+    }
   }
 
   static func isParamSep(_ b: UInt8) -> Bool {
