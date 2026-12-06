@@ -1,0 +1,10 @@
+From: Alice <alice@example.com>
+To: Bob <bob@example.org>
+Subject: A rather long subject line that must be folded across
+   two lines because it exceeds the recommended length
+
+Hello Bob,
+
+   This is a synthetic test message with a folded Subject header.
+
+Alice

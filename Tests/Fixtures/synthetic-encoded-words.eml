@@ -1,0 +1,5 @@
+From: =?utf-8?B?QWxpY2U=?= <alice@example.com>
+To: Bob <bob@example.org>
+Subject: =?utf-8?B?SGVsbG8=?= =?utf-8?B?Qm9i
+
+Body with encoded-word headers.
