@@ -60,14 +60,10 @@ public enum EncodedWord {
       throw EncodedWordError.invalid
     }
 
-    switch charset {
-    case "utf-8", "utf8", "unicode-1-1-utf-8":
-      return String(decoding: decoded, as: UTF8.self)
-    case "iso-8859-1", "latin-1", "iso-8859-1":
-      return String(data: decoded, encoding: .isoLatin1) ?? String(decoding: decoded, as: UTF8.self)
-    default:
+    guard let text = MIMECharsetTables.decode(charset, Array(decoded)) else {
       throw EncodedWordError.invalid
     }
+    return text
   }
 
   static func findClose(bytes: [UInt8], from start: Int) -> Int? {

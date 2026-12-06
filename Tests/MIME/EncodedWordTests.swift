@@ -37,3 +37,31 @@ extension EncodedWordTests {
     XCTAssertEqual(mailboxes[0].name, "Alice")
   }
 }
+
+extension EncodedWordTests {
+  func testCharsetTablesISO8859x() throws {
+    XCTAssertEqual(MIMECharsetTables.decode("iso-8859-2", [0xE8]), "č")
+    XCTAssertEqual(MIMECharsetTables.decode("iso-8859-5", [0xC0]), "Р")
+    XCTAssertEqual(MIMECharsetTables.decode("iso-8859-16", [0xB8]), "ž")
+  }
+  func testCharsetTablesWindows() throws {
+    XCTAssertEqual(MIMECharsetTables.decode("windows-1252", [0x93]), "“")
+    XCTAssertEqual(MIMECharsetTables.decode("windows-1251", [0xC0]), "А")
+    XCTAssertEqual(MIMECharsetTables.decode("windows-1256", [0xD9]), "ظ")
+  }
+  func testCharsetAlias() throws {
+    XCTAssertEqual(MIMECharsetTables.decode("latin-1", [0xE9]), "é")
+    XCTAssertEqual(MIMECharsetTables.decode("cp1252", [0x93]), "“")
+  }
+  func testUnknownCharsetReturnsNil() {
+    XCTAssertNil(MIMECharsetTables.decode("x-weird", [0x41]))
+  }
+  func testRFC2047ExampleB() throws {
+    // RFC 2047 section 8 example (B encoding, ISO-8859-1).
+    XCTAssertEqual(try EncodedWord.decode("=?ISO-8859-1?B?ZvZybWxh?="), "förmla")
+  }
+  func testRFC2047ExampleQ() throws {
+    // RFC 2047 section 8 example (Q encoding).
+    XCTAssertEqual(try EncodedWord.decode("=?ISO-8859-1?Q?J=F8rn_Simonsen?="), "Jørn Simonsen")
+  }
+}
