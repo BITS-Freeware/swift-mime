@@ -60,15 +60,15 @@ public enum ReceivedHeaderParser {
       switch token {
       case "from":
         guard i + 1 < dateIdx else { throw ReceivedError.invalid }
-        from = tokens[i + 1]
+        from = stripSemicolon(tokens[i + 1])
         i += 2
       case "by":
         guard i + 1 < dateIdx else { throw ReceivedError.invalid }
-        by = tokens[i + 1]
+        by = stripSemicolon(tokens[i + 1])
         i += 2
       case "with":
         guard i + 1 < dateIdx else { throw ReceivedError.invalid }
-        with = tokens[i + 1]
+        with = stripSemicolon(tokens[i + 1])
         i += 2
       case "id":
         let rawID = tokens[(i + 1)..<dateIdx].joined(separator: " ")
@@ -84,6 +84,10 @@ public enum ReceivedHeaderParser {
     return ReceivedHeader(
       from: from, by: by, with: with, id: id,
       date: date, raw: value)
+  }
+
+  private static func stripSemicolon(_ token: String) -> String {
+    token.hasSuffix(";") ? String(token.dropLast()) : token
   }
 
   /// Strip parenthesized comments and collapse runs of whitespace.
