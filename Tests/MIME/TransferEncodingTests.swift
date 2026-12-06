@@ -91,3 +91,14 @@ final class MIMEBodyDecodeTests: XCTestCase {
     XCTAssertEqual(String(decoding: full.body, as: UTF8.self), "plain body\r\n")
   }
 }
+
+final class MIMEBodyErrorHandlingTests: XCTestCase {
+  func testMultipartWithoutBoundaryThrows() {
+    let raw = "From: Alice <alice@example.com>\r\n"
+      + "Content-Type: multipart/mixed\r\n"
+      + "\r\n"
+      + "body\r\n"
+    let message = try! Message.parse(Array(raw.utf8))
+    XCTAssertThrowsError(try BodyParser.parse(message))
+  }
+}
