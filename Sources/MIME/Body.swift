@@ -40,6 +40,14 @@ public struct MIMEPart: Sendable, Equatable {
     return body
   }
 
+  /// For `message/rfc822` parts, parse the decoded body as a nested message.
+  /// Returns nil for non-`message/rfc822` parts.
+  public func nestedMessage() throws -> Message? {
+    guard mimeType == "message/rfc822" else { return nil }
+    let decoded = try decodedBody()
+    return try Message.parse(decoded)
+  }
+
   /// Recursively decode subparts, attaching each part's decoded body.
   public func fullyDecoded() throws -> MIMEPart {
     let decodedBody = try decodedBody()

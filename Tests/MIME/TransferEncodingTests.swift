@@ -102,3 +102,29 @@ final class MIMEBodyErrorHandlingTests: XCTestCase {
     XCTAssertThrowsError(try BodyParser.parse(message))
   }
 }
+
+final class MIMENestedMessageTests: XCTestCase {
+  func testMessageRFC822Nesting() throws {
+    let nested = "From: Alice <alice@example.com>\r\n"
+      + "To: Bob <bob@example.com>\r\n"
+      + "Subject: nested subject\r\n"
+      + "\r\n"
+      + "nested body\r\n"
+    let raw = "From: Alice <alice@example.com>\r\n"
+      + "Content-Type: multipart/mixed; boundary=\"BOUNDARY\"\r\n"
+      + "\r\n"
+      + "--BOUNDARY\r\n"
+      + "Content-Type: message/rfc822\r\n"
+      + "\r\n"
+      + nested
+      + "\r\n"
+      + "--BOUNDARY--\r\n"
+    let message = try Message.parse(Array(raw.utf8))
+    let part = try BodyParser.parse(message)
+    let subparts = try XCTUnwrap(part.subparts)
+    XCTAssertEqual(subparts[0].mimeType, "message/rfc822")
+    let nestedMessage = try XCTUnwrap(try subparts[0].nestedMessage())
+    let from = nestedMessage.headers.first { $0.name.lowercased() == "from" }
+    XCTAssertEqual(from?.value, "Alice <alice@example.com>")
+  }
+}

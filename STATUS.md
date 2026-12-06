@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M4 (MIME bodies)
-- **Last done:** M4 transfer encodings + fullyDecoded + multipart-missing-boundary error handling. 102 tests pass.
-- **Next step:** M4 message/rfc822 nesting + recovery from broken boundaries (error handling).
+- **Last done:** M4 message/rfc822 nesting (nestedMessage()). 103 tests pass.
+- **Next step:** M4 RFC 2045/2046 example-driven tests (the M4 Done-when gate).
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
@@ -11,6 +11,7 @@
 
 ## Log
 
+- 2026-12-06: M4 message/rfc822 nesting. 103 tests pass.
 - 2026-12-06: M4 missing-boundary error handling test. 102 tests pass.
 - 2026-12-06: M4 fullyDecoded body helper + base64 attachment test. 101 tests pass.
 - 2026-12-06: M4 transfer encodings (base64, quoted-printable, x-uuencode). 99 tests pass.
