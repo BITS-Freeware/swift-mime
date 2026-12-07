@@ -91,3 +91,11 @@ final class RFC2231Tests: XCTestCase {
     XCTAssertEqual(t.parameters["name"], "ä filename suffix")
   }
 }
+
+extension RFC2231Tests {
+  func testRFC2231NonLatinCharset() throws {
+    // windows-1252 continuation: 0x93 = “
+    let t = try MIMETypeParser.parse("application/octet-stream; name*=0*windows-1252''%93quoted")
+    XCTAssertEqual(t.parameters["name"], "“quoted")
+  }
+}

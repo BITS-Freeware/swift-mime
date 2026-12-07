@@ -2,7 +2,7 @@
 
 - **Current milestone:** M8 (close the gaps and 0.1.1)
 - **Last done:** M7: README, CHANGELOG and tag v0.1.0. A review on 2026-12-07 found gaps in M2 to M5, now listed as M8 in `ROADMAP.md`.
-- **Next step:** M8 item 2 done (RFC 2047 section 8 examples); next is item 3 (RFC 2231 charsets).
+- **Next step:** M8 item 3 done (RFC 2231 charsets via shared generated table); next is item 4.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
@@ -11,6 +11,7 @@
 
 ## Log
 
+- 2026-12-07: M8 RFC 2231 charsets via shared decode table + windows-1252 continuation test. 160 tests pass.
 - 2026-12-07: M8 RFC 2047 section 8 examples (encoded-word decode + address parse). 154 tests pass.
 - 2026-12-07: M8 RFC 5322 Appendix A fixtures+tests, obsolete-form acceptance in address parser (comments/folding inside addresses, empty group lists). 140 tests pass.
 - 2026-12-06: M7 readme/changelog + readme test. 130 tests pass.

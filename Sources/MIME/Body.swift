@@ -187,16 +187,8 @@ public enum MIMETypeParser {
       var decoded = ""
       for part in sorted {
         let bytes = percentDecodeBytes(part.value)
-        switch part.charset {
-        case "utf-8", "utf8", "unicode-1-1-utf-8":
-          decoded += String(decoding: bytes, as: UTF8.self)
-        case "iso-8859-1", "latin-1", "us-ascii":
-          decoded +=
-            String(data: Data(bytes), encoding: .isoLatin1)
-            ?? String(decoding: bytes, as: UTF8.self)
-        default:
-          decoded += String(decoding: bytes, as: UTF8.self)
-        }
+        decoded += MIMECharsetTables.decode(part.charset, bytes)
+          ?? String(decoding: bytes, as: UTF8.self)
       }
       out[base] = decoded
     }
