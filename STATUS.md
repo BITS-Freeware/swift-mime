@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M8 (close the gaps and 0.1.1)
-- **Last done:** M8 item 6 (write-then-parse, text + multipart, 7bit/quoted-printable).
-- **Next step:** M8 item 7 (concurrency stress).
+- **Last done:** M8 item 6 (write-then-parse).
+- **Next step:** M8 item 7 (grammar coverage: quoted-string, comment nesting, atom/dot-atom, phrase, unstructured, date-time parts, and section-4 obsolete forms).
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
