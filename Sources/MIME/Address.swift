@@ -40,9 +40,29 @@ extension AddressList {
     if let colon = topLevelIndex(of: ":", in: value) {
       let name = String(value[value.startIndex..<colon])
       var rest = Cursor(String(value[value.index(after: colon)...]))
-      let list = try parseMailboxList(&rest)
+      // An empty group (e.g. "Undisclosed recipients:;") is valid: skip
+      // comments and whitespace, then expect ';' (or end).
+      // Obsolete form: comments and folding whitespace are allowed inside
+      // addresses and around group separators.
+      while true {
+        rest.skipWSP()
+        if rest.current == "(" { try skipComment(&rest); continue }
+        break
+      }
+      var list: [Mailbox] = []
+      if rest.current != ";", rest.current != nil {
+        list = try parseMailboxList(&rest)
+      }
+      // Skip trailing comments/whitespace before the terminating ';'.
+      while true {
+        rest.skipWSP()
+        if rest.current == "(" { try skipComment(&rest); continue }
+        break
+      }
+      rest.match(";")
       rest.skipWSP()
-      _ = rest.match(";")
+      // Ignore any trailing comment after the ';'.
+      while rest.current == "(" { try skipComment(&rest); rest.skipWSP() }
       guard rest.done else { throw AddressError.invalid }
       return .group(Group(name: trimWSP(name), mailboxes: list))
     }
@@ -80,7 +100,7 @@ extension AddressList {
     var haveName = false
     while true {
       c.skipWSP()
-      if c.current == "<" || c.current == "," || c.current == nil { break }
+      if c.current == "<" || c.current == "," || c.current == ";" || c.current == nil { break }
       if c.current == "@" {
         // Bare addr-spec: the name collected so far is the local-part.
         let local = trimWSP(name)
@@ -99,7 +119,7 @@ extension AddressList {
         continue
       }
       var word = ""
-      while let ch = c.current, isAtext(ch) {
+      while let ch = c.current, isAtext(ch), ch != "(" {
         word.append(ch)
         c.advance()
       }
@@ -134,7 +154,11 @@ extension AddressList {
 
   private static func parseAddrSpec(_ c: inout Cursor) throws -> String {
     var local = ""
-    while let ch = c.current, ch != "@", isLocalPartChar(ch) {
+    while let ch = c.current {
+      if ch == " " || ch == "\t" { c.advance(); continue }
+      if ch == "(" { try skipComment(&c); continue }
+      if ch == "@" { break }
+      guard isLocalPartChar(ch) else { break }
       local.append(ch)
       c.advance()
     }
@@ -148,7 +172,11 @@ extension AddressList {
       return try parseQuotedString(&c)
     }
     var domain = ""
-    while let d = c.current, d != ">", d != ",", d != ";", isDomainChar(d) {
+    while let d = c.current {
+      if d == " " || d == "\t" { c.advance(); continue }
+      if d == "(" { try skipComment(&c); continue }
+      if d == ">" || d == "," || d == ";" { break }
+      guard isDomainChar(d) else { break }
       domain.append(d)
       c.advance()
     }
