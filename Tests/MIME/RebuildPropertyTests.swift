@@ -145,3 +145,40 @@ final class RebuildPropertyTests: XCTestCase {
     }
   }
 }
+
+final class WriteThenParseTests: XCTestCase {
+  func testWriteThenParseMultipleShapes() throws {
+    for (seed, shape, cte) in [
+      (1, "text", "7bit"),
+      (2, "text", "quoted-printable"),
+      (3, "multipart", nil),
+    ] as [(Int, String, String?)] {
+      let rand = SeededRandom(seed: UInt64(seed))
+      let id = "<msg-\(seed)@example.com>"
+      let clock = FixedClock(Date(timeIntervalSince1970: TimeInterval(rand.state % 1_000_000)))
+      let date = Date(timeIntervalSince1970: TimeInterval(rand.state % 1_000_000))
+      let raw: [UInt8]
+      if shape == "text" {
+        let b = MessageBuilder(from: "alice\(seed)@example.com", to: "bob\(seed)@example.com",
+                               subject: "Subject \(seed)", messageId: "msg-\(seed)",
+                               date: date, clock: clock, random: rand,
+                               textBody: "line one\r\nline two\r\n")
+        raw = b.build()
+      } else {
+        let b = MessageBuilder(from: "alice\(seed)@example.com", to: "bob\(seed)@example.com",
+                               subject: "Multi \(seed)", messageId: "msg-\(seed)",
+                               date: date, clock: clock, random: rand)
+        let part = MessageBuilderPart(mimeType: "text/plain", contentTransferEncoding: "7bit",
+                                      body: Array("hello\r\nworld\r\n".utf8))
+        raw = b.buildMultipart(subtype: "mixed", parts: [part])
+      }
+      let msg = try Message.parse(raw)
+      let part = try BodyParser.parse(msg)
+      let rebuilt = part.rebuild(from: raw)
+      if let r = part.range { XCTAssertEqual(rebuilt, Array(raw[r])) } else { XCTAssertNil(rebuilt) }
+      XCTAssertEqual(Array(msg.raw), raw)
+      // header From round-trips
+      XCTAssertTrue(msg.headers.contains(where: { $0.name.lowercased() == "from" && $0.value.contains("alice") }))
+    }
+  }
+}

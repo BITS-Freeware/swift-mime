@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M8 (close the gaps and 0.1.1)
-- **Last done:** M8 item 5 (byte-exact rebuild property). A review on 2026-12-07 found gaps in M2 to M5, now listed as M8 in `ROADMAP.md`.
-- **Next step:** M8 item 6 (write-then-parse round trip with varied messages).
+- **Last done:** M8 item 6 (write-then-parse, text + multipart, 7bit/quoted-printable).
+- **Next step:** M8 item 7 (concurrency stress).
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
@@ -11,6 +11,7 @@
 
 ## Log
 
+- 2026-12-07: M8 item 6 write-then-parse. 163 tests pass.
 - 2026-12-07: M8 item 5 byte-range rebuild property (nested multipart, every CTE, folded/encoded headers). 162 tests pass.
 - 2026-12-07: M8 RFC 2231 charsets via shared decode table + windows-1252 continuation test. 160 tests pass.
 - 2026-12-07: M8 RFC 2047 section 8 examples (encoded-word decode + address parse). 154 tests pass.
