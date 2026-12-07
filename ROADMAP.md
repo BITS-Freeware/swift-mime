@@ -42,3 +42,15 @@ Done when: the benchmark runs in `scripts/check.sh` and `docs/PERF.md` records t
 ## M7: Documentation and 0.1.0
 README API guide with examples verified against the real API by a test, `CHANGELOG.md`, and tag `v0.1.0`.
 Done when: the tag is pushed on a commit whose CI is green on both platforms. Then list "Move to BITS-Freeware" under Needs the Maintainer.
+
+## M8: Close the gaps and 0.1.1
+A review on 2026-12-07 found that several earlier "Done when" lines are not fully met. Finish each of these, with a test that fails before the fix where it is a bug:
+1. **RFC 5322 Appendix A:** only A.1.1 and A.1.2 have tests. Add a fixture and a test for every example in A.1 to A.6 (A.1.3, A.2.1 to A.2.3, A.3, A.4, A.5, A.6.1 to A.6.3), each checking the parsed addresses, IDs, dates and warnings, with the obsolete forms of A.6 accepted.
+2. **RFC 2047 section 8:** add every example from that section (the "Keith Moore" and "Patrik Fältström" headers and the encoded-word display table) and check the decoded text exactly, including that whitespace between adjacent encoded words is dropped and other whitespace kept.
+3. **RFC 2231 charsets:** parameter continuations decode only UTF-8 and ISO-8859-1, through Foundation. Route them through the generated charset tables like encoded words, so every supported charset works and an unknown one keeps the raw bytes with a warning.
+4. **UTF-16:** the Fixed choices list UTF-16 and the tables lack it. Add UTF-16, UTF-16BE and UTF-16LE (byte order mark honored), with tests.
+5. **Byte-exact rebuild:** add the property the Oracles describe: for seeded random multipart messages (nested multiparts, every transfer encoding, folded and encoded headers), rebuilding the message from the kept byte ranges of its headers and parts gives the original bytes exactly.
+6. **Real write-then-parse round trip:** the 10,000-message round trip builds only a single text body and compares the raw bytes with themselves. Generate varied messages (HTML alternative, attachments, inline parts, non-ASCII subjects and names, every transfer encoding) and check that the parsed headers, decoded bodies, filenames and structure equal what was built.
+7. **Grammar coverage:** add valid and invalid tests for every remaining RFC 5322 section 3 rule (including `quoted-string`, `comment` nesting, `atom`/`dot-atom`, `phrase`, `unstructured`, and each date-time part), and for each section 4 obsolete form, accepted on input with a warning and never written.
+8. **STATUS.md:** rewrite the header so it states the real current milestone, and keep it current.
+Done when: all eight are met with real test output recorded in `STATUS.md`, `CHANGELOG.md` has a 0.1.1 entry, and tag `v0.1.1` is pushed on a commit whose CI is green on both platforms. Then "Move to BITS-Freeware" stays under Needs the Maintainer.

@@ -1,13 +1,13 @@
 # Status
 
-- **Current milestone:** M5 (writing)
-- **Last done:** M7 docs (README/CHANGELOG) + readme test. 130 tests pass.
-- **Next step:** M4 RFC 2045/2046 example-driven tests (the M4 Done-when gate).
+- **Current milestone:** M8 (close the gaps and 0.1.1)
+- **Last done:** M7: README, CHANGELOG and tag v0.1.0. A review on 2026-12-07 found gaps in M2 to M5, now listed as M8 in `ROADMAP.md`.
+- **Next step:** M8 item 1, the remaining RFC 5322 Appendix A examples.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
 
-- Move swift-mime repo to BITS-Freeware.
+- Nothing until M8 is done; then the move to BITS-Freeware.
 
 ## Log
 
