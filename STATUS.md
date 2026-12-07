@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M8 (close the gaps and 0.1.1)
-- **Last done:** M8 item 7 (grammar coverage: quoted-string w/ comment nesting, dot-atom lenient acceptance, phrase display name, unstructured domain, date-time parts, obsolete group + comment-in-address; 171 tests pass).
-- **Next step:** M8 item 8 (final: docs + tag v0.1.1; ROADMAP M8 acceptance).
+- **Last done:** M8 items 1–7 done + CHANGELOG 0.1.1 entry; 171 tests pass. Tag v0.1.1 in flight.
+- **Next step:** tag v0.1.1 on a green-CI commit. Then M8 is done.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
