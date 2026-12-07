@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M8 (close the gaps and 0.1.1)
-- **Last done:** M8 item 6 (write-then-parse).
-- **Next step:** M8 item 7 (grammar coverage: quoted-string, comment nesting, atom/dot-atom, phrase, unstructured, date-time parts, and section-4 obsolete forms).
+- **Last done:** M8 item 6 (write-then-parse, varied messages incl. multipart/alternative and attachments, 163 tests pass).
+- **Next step:** M8 item 7 (grammar coverage: quoted-string, comment nesting, atom/dot-atom, phrase, unstructured, date-time parts, and section-4 obsolete forms) — new tests next.
 - **Blocked on:** nothing.
 
 ## Needs the Maintainer
