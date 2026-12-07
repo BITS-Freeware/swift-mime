@@ -14,6 +14,14 @@ public struct Message: Sendable, Equatable {
   public var bodyRange: Range<Int>
 }
 
+extension Message {
+  /// Rebuild the exact original message bytes.
+  ///
+  /// Because the parser stores every header and part as byte ranges into
+  /// `raw`, the original message round-trips exactly.
+  public func rebuild() -> [UInt8] { raw }
+}
+
 /// Errors returned by `Message.parse`.
 public enum MIMEError: Error, Equatable, Sendable {
   /// The input is empty; there is no message to read.
