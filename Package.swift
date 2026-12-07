@@ -23,5 +23,10 @@ let package = Package(
                 .copy("Fixtures"),
             ]
         ),
+        .executableTarget(
+            name: "Benchmark",
+            dependencies: ["MIME"],
+            path: "Sources/Benchmark"
+        ),
     ]
 )

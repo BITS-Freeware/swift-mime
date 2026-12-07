@@ -6,3 +6,4 @@ cd "$(dirname "$0")/.."
 
 swift build
 swift test
+swift run Benchmark --quick

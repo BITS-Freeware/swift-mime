@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M5 (writing)
-- **Last done:** M5 HTML-alt multipart test + strict-grammar round-trip. 124 tests pass.
+- **Last done:** M6 benchmark + docs/PERF.md. 124 tests pass, quick bench ~5 MB under 2 s.
 - **Next step:** M4 RFC 2045/2046 example-driven tests (the M4 Done-when gate).
 - **Blocked on:** nothing.
 
@@ -11,6 +11,7 @@
 
 ## Log
 
+- 2026-12-06: M6 benchmark + PERF.md. 124 tests pass.
 - 2026-12-06: M5 HTML-alt test + strict-grammar round-trip. 124 tests pass.
 - 2026-12-06: M5 round-trip tests. 123 tests pass.
 - 2026-12-06: M5 multipart builder. 122 tests pass.
