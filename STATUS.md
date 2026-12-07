@@ -7,7 +7,7 @@
 
 ## Needs the Maintainer
 
-- Nothing yet.
+- Move swift-mime repo to BITS-Freeware.
 
 ## Log
 
