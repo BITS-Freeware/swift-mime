@@ -102,3 +102,29 @@ extension EncodedWordTests {
     }
   }
 }
+
+final class UTF16Tests: XCTestCase {
+  func testUTF16WithBOM() {
+    let le = [UInt8(0xFF), UInt8(0xFE), 0x6C, 0x00, 0x6F, 0x00, 0x6E, 0x00] // "lon"?
+    // actual: bytes little-endian: 0x6C 0x00 -> 'l', 0x6F 0x00 -> 'o', 0x6E 0x00 -> 'n'
+    let decoded = MIMECharsetTables.decode("utf-16", le)
+    XCTAssertEqual(decoded, "lon")
+  }
+  func testUTF16BEWithBOM() {
+    let be = [UInt8(0xFE), UInt8(0xFF), 0x00, 0x6C, 0x00, 0x6F, 0x00, 0x6E]
+    XCTAssertEqual(MIMECharsetTables.decode("utf-16", be), "lon")
+  }
+  func testUTF16LENoBOM() {
+    let le = [UInt8(0x6C), UInt8(0x00), UInt8(0x6F), UInt8(0x00), UInt8(0x6E), UInt8(0x00)]
+    XCTAssertEqual(MIMECharsetTables.decode("utf-16le", le), "lon")
+  }
+  func testUTF16BENoBOM() {
+    let be = [UInt8(0x00), UInt8(0x6C), UInt8(0x00), UInt8(0x6F), UInt8(0x00), UInt8(0x6E)]
+    XCTAssertEqual(MIMECharsetTables.decode("utf-16be", be), "lon")
+  }
+  func testUTF16SurrogatePair() {
+    // U+1F600 (😀) = high 0xD83D low 0xDE00; LE bytes: 3D D8 00 DE
+    let le = [UInt8(0x3D), UInt8(0xD8), UInt8(0x00), UInt8(0xDE)]
+    XCTAssertEqual(MIMECharsetTables.decode("utf-16le", le), "😀")
+  }
+}
