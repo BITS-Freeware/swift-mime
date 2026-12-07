@@ -3,15 +3,15 @@ import XCTest
 
 @testable import MIME
 
+struct FixedClock: Clock {
+  let d: Date
+  init(_ d: Date) { self.d = d }
+  func now() -> Date { d }
+}
+struct FixedRandom: RandomSource {
+  func randomToken(_ length: Int) -> String { String(repeating: "a", count: length) }
+}
 final class BuilderTests: XCTestCase {
-  struct FixedClock: Clock {
-    let d: Date
-    init(_ d: Date) { self.d = d }
-    func now() -> Date { d }
-  }
-  struct FixedRandom: RandomSource {
-    func randomToken(_ length: Int) -> String { String(repeating: "a", count: length) }
-  }
 
   func testSimpleBuilder() throws {
     let builder = MessageBuilder(from: "alice@example.com", to: "bob@example.org",
@@ -46,5 +46,50 @@ final class MessageBuilderTests: XCTestCase {
     let folded = MessageBuilder.foldHeader("Subject", long)
     let unfolded = folded.replacingOccurrences(of: "\r\n ", with: "")
     XCTAssertTrue(unfolded.contains(String(long.prefix(20))))
+  }
+}
+
+final class MultipartBuilderTests: XCTestCase {
+  func testMultipartRoundTrip() throws {
+    let fakeRandom = FixedRandom()
+    var b = MessageBuilder(
+      from: "alice@example.com",
+      to: "bob@example.com",
+      subject: "Multipart test",
+      date: Date(timeIntervalSince1970: 0),
+      clock: FixedClock(Date(timeIntervalSince1970: 0)),
+      random: fakeRandom,
+      textBody: ""
+    )
+    let part = MessageBuilderPart(mimeType: "text/plain", body: Array("Hello multipart".utf8))
+    let raw = b.buildMultipart(subtype: "mixed", parts: [part])
+    let msg = try Message.parse(raw)
+    let parsed = try BodyParser.parse(msg)
+    XCTAssertEqual(parsed.subparts?.count, 1)
+    XCTAssertEqual(parsed.subparts?.first?.mimeType, "text/plain")
+    XCTAssertEqual(parsed.subparts?.first?.body, Array("Hello multipart".utf8))
+  }
+
+  func testMultipartWithAttachment() throws {
+    var b = MessageBuilder(
+      from: "alice@example.com",
+      to: "bob@example.com",
+      subject: "With attachment",
+      date: Date(timeIntervalSince1970: 0),
+      clock: FixedClock(Date(timeIntervalSince1970: 0)),
+      random: FixedRandom(),
+      textBody: ""
+    )
+    let part = MessageBuilderPart(
+      mimeType: "application/pdf",
+      parameters: ["name": "report.pdf"],
+      body: Array([0x25, 0x50, 0x44, 0x46]),  // %PDF
+      headers: [(name: "Content-Disposition", value: "attachment; filename=\"report.pdf\"")]
+    )
+    let raw = b.buildMultipart(subtype: "mixed", parts: [part])
+    let msg = try Message.parse(raw)
+    let parsed = try BodyParser.parse(msg)
+    XCTAssertEqual(parsed.subparts?.count, 1)
+    XCTAssertEqual(parsed.subparts?.first?.filename, "report.pdf")
   }
 }

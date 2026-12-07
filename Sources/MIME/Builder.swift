@@ -111,3 +111,50 @@ extension MessageBuilder {
     return out
   }
 }
+
+public struct MessageBuilderPart {
+  public var mimeType: String
+  public var parameters: [String: String]
+  public var contentTransferEncoding: String?
+  public var body: [UInt8]
+  public var headers: [(name: String, value: String)]
+  public init(mimeType: String, parameters: [String: String] = [:], contentTransferEncoding: String? = nil, body: [UInt8], headers: [(name: String, value: String)] = []) {
+    self.mimeType = mimeType
+    self.parameters = parameters
+    self.contentTransferEncoding = contentTransferEncoding
+    self.body = body
+    self.headers = headers
+  }
+}
+
+extension MessageBuilder {
+  /// Build a multipart message with the given top-level parts.
+  public func buildMultipart(subtype: String = "mixed", parts: [MessageBuilderPart]) -> [UInt8] {
+    let boundary = "----=_mime_boundary_\(random.randomToken(12))"
+    var raw = ""
+    if !from.isEmpty { raw += MessageBuilder.foldHeader("From", from) + "\r\n" }
+    if !to.isEmpty { raw += MessageBuilder.foldHeader("To", to) + "\r\n" }
+    if !subject.isEmpty { raw += MessageBuilder.foldHeader("Subject", subject) + "\r\n" }
+    let d = date ?? clock.now()
+    raw += "Date: \(MessageBuilder.formatDate(d))\r\n"
+    raw += MessageBuilder.foldHeader("Message-ID", "<\(messageId ?? random.randomToken(12))@example.com>") + "\r\n"
+    raw += "MIME-Version: 1.0\r\n"
+    raw += "Content-Type: multipart/\(subtype); boundary=\"\(boundary)\"\r\n"
+    raw += "\r\n"
+    for part in parts {
+      raw += "--\(boundary)\r\n"
+      let ptype = part.mimeType
+      var pt = ptype
+      var paramStrings = part.parameters.sorted(by: { $0.key < $1.key }).map { key, value in "\(key)=\"\(value)\"" }
+      if !paramStrings.isEmpty { pt += "; " + paramStrings.joined(separator: "; ") }
+      raw += "Content-Type: \(pt)\r\n"
+      if let cte = part.contentTransferEncoding { raw += "Content-Transfer-Encoding: \(cte)\r\n" }
+      for h in part.headers { raw += MessageBuilder.foldHeader(h.name, h.value) + "\r\n" }
+      raw += "\r\n"
+      raw += String(decoding: part.body, as: UTF8.self)
+      if !raw.hasSuffix("\r\n") && !part.body.isEmpty { raw += "\r\n" }
+    }
+    raw += "--\(boundary)--\r\n"
+    return Array(raw.utf8)
+  }
+}
