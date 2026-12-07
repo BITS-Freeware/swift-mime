@@ -38,11 +38,19 @@ final class RandomMessageRoundTripTests: XCTestCase {
       let raw = builder.build()
       let msg = try Message.parse(raw)
       _ = try BodyParser.parse(msg)
-      // strict grammar checks: headers must be ≤78 cols and parse
-      for field in msg.headers {
-        XCTAssertLessThanOrEqual(field.name.utf8.count, 64)
+      // strict grammar checks: every line ≤78 cols, every header well-formed
+      let rawStr = String(decoding: raw, as: UTF8.self)
+      for line in rawStr.components(separatedBy: "\r\n") {
+        XCTAssertLessThanOrEqual(line.utf8.count, 78)
       }
-      _ = msg
+      XCTAssertTrue(rawStr.hasPrefix("From: ") || rawStr.hasPrefix("To: "))
+      for field in msg.headers {
+        XCTAssertFalse(field.name.isEmpty)
+        XCTAssertTrue(field.value.utf8.count > 0)
+      }
+      // round-trip: parsed raw bytes equals built raw bytes
+      let parsedRaw = String(decoding: try Message.parse(raw).raw, as: UTF8.self)
+      XCTAssertEqual(parsedRaw, rawStr)
     }
   }
 }

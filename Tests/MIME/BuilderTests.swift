@@ -93,3 +93,25 @@ final class MultipartBuilderTests: XCTestCase {
     XCTAssertEqual(parsed.subparts?.first?.filename, "report.pdf")
   }
 }
+
+final class MultipartHTMLTests: XCTestCase {
+  func testMultipartHTMLWithText() throws {
+    var b = MessageBuilder(
+      from: "alice@example.com",
+      to: "bob@example.com",
+      subject: "HTML test",
+      date: Date(timeIntervalSince1970: 0),
+      clock: FixedClock(Date(timeIntervalSince1970: 0)),
+      random: FixedRandom(),
+      textBody: ""
+    )
+    let text = MessageBuilderPart(mimeType: "text/plain", body: Array("plain version".utf8))
+    let html = MessageBuilderPart(mimeType: "text/html", body: Array("<p>html version</p>".utf8))
+    let raw = b.buildMultipart(subtype: "alternative", parts: [text, html])
+    let msg = try Message.parse(raw)
+    let parsed = try BodyParser.parse(msg)
+    XCTAssertEqual(parsed.subparts?.count, 2)
+    XCTAssertEqual(parsed.subparts?[0].mimeType, "text/plain")
+    XCTAssertEqual(parsed.subparts?[1].mimeType, "text/html")
+  }
+}
