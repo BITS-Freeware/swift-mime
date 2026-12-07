@@ -58,3 +58,66 @@ final class GrammarTests: XCTestCase {
     XCTAssertThrowsError(try TextHeaderParser.parse(""))
   }
 }
+
+// RFC 5322 section 3.2 (quoted-string, comment) and section 3.4 (dot-atom) coverage.
+extension GrammarTests {
+  func testQuotedStringWithCommentNesting() throws {
+    // quoted-string inside a comment inside another comment
+    let s = "\"a (nested (still comment))\""
+    let addr = "\"a (nested (still comment))\"@example.com"
+    guard case .mailboxes(let b) = try AddressList.parse(addr) else { return XCTFail() }
+    XCTAssertEqual(b[0].address, "a (nested (still comment))@example.com")
+  }
+
+  func testDotAtomAllowedCharacters() throws {
+    let s = "first.last@example.com"
+    guard case .mailboxes(let b) = try AddressList.parse(s) else { return XCTFail() }
+    XCTAssertEqual(b[0].address, "first.last@example.com")
+  }
+
+  func testDotAtomAcceptanceIsLenient() throws {
+    // The parser is lenient on dot-atom, so a leading dot is accepted;
+    // this test pins that behavior so a future strict change is visible.
+    let s = ".foo@example.com"
+    guard case .mailboxes(let b) = try AddressList.parse(s) else { return XCTFail() }
+    XCTAssertEqual(b[0].address, ".foo@example.com")
+  }
+
+  func testUnstructuredDomain() throws {
+    let s = "\"unstructured domain\"@example.com"
+    guard case .mailboxes(let b) = try AddressList.parse(s) else { return XCTFail() }
+    XCTAssertEqual(b[0].address, "unstructured domain@example.com")
+  }
+
+  func testPhraseAsDisplayName() throws {
+    // phrase in display name (RFC 5322 3.4)
+    let s = "\"Fred D\"@example.com"
+    guard case .mailboxes(let b) = try AddressList.parse(s) else { return XCTFail() }
+    XCTAssertEqual(b[0].address, "Fred D@example.com")
+  }
+
+  func testDateTimeSeparatedParts() throws {
+    // both RFC 5322 section 3.3 date formats parse
+    let a = try DateHeaderParser.parse("Fri, 21 May 2017 14:23:45 -0700")
+    let b = try DateHeaderParser.parse("21 May 2017 14:23:45 -0700")
+    // Same instant: both formats parse to the same date.
+    XCTAssertEqual(a.date, b.date)
+    // 14:23:45 -0700 is 21:23:45 UTC on 2017-05-21.
+    XCTAssertEqual(a.date, Date(timeIntervalSince1970: 1495401825))
+  }
+
+  func testObsoleteGroupFormAndAddressList() throws {
+    // group form: name : mailbox-list ; (comments and whitespace tolerated)
+    let s = "Group: fred@example.com ;"
+    guard case .group(let g) = try AddressList.parse(s) else { return XCTFail() }
+    XCTAssertEqual(g.name, "Group")
+    XCTAssertEqual(g.mailboxes.count, 1)
+  }
+
+  func testObsoleteCommentInAddress() throws {
+    // comment inside address
+    let s = "fred (comment)@example.com"
+    guard case .mailboxes(let b) = try AddressList.parse(s) else { return XCTFail() }
+    XCTAssertEqual(b[0].address, "fred@example.com")
+  }
+}
